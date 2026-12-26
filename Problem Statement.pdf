@@ -1,0 +1,70 @@
+Rules
+
+Allowed (standard library only): csv, json, random, datetime, collections, functools, time.
+Not allowed: NumPy, pandas, matplotlib, or any other install. Also don't use the statistics module, since you're writing those functions yourself.
+Type hints and a docstring on every function and class.
+The scenario
+
+An online store has a messy sales file. Your toolkit generates the dataset, cleans it, analyses it, and produces a report. Here is the suggested project layout:
+
+sales_toolkit/
+├── generate_data.py
+├── models.py
+├── cleaning.py
+├── stats_tools.py
+├── report.py
+├── main.py
+├── test_toolkit.py
+└── README.md
+
+
+
+Module 1: generate_data.py
+Write generate_sales(n=500, seed=42, path="sales.csv"), which creates a fake dataset with these columns: order_id, customer, city, category, quantity, unit_price, order_date, payment_method.
+Use random.seed() so the data is reproducible.
+Add deliberate mess: about 5% missing values, extra spaces and mixed casing in city, a few duplicate order_ids, some negative quantities, and dates in two formats (2026-03-15 and 15/03/2026).
+
+
+Module 2: models.py
+A class Order with attributes for each column, a @property total (quantity × price), __str__, __repr__ and __eq__ (same order_id).
+A @classmethod from_row(cls, row) that builds an Order from a dictionary, and a @staticmethod parse_date(text) that handles both date formats.
+A subclass BulkOrder(Order) that gives 10% off when the quantity is 10 or more, overriding total.
+A custom exception InvalidOrderError, raised when a row can't become a valid order.
+
+
+Module 3: cleaning.py
+load_rows(path) reads the CSV using csv.DictReader and a with statement. It should handle a missing file with try/except/else/finally.
+clean_orders(rows, *, drop_duplicates=True, **fill_rules) returns two things: a list of clean Order objects and a list of (row, reason) tuples for rejected rows. Use a set to spot duplicates, and **fill_rules for defaults like payment_method="unknown".
+A decorator @log_step that prints the function name, how many records came in and out, and the time taken. Apply it to your cleaning functions. It should use *args, **kwargs and functools.wraps.
+A generator iter_batches(items, size) that yields lists of size items at a time. Use it somewhere real, for example to process orders in batches of 100.
+
+Module 4: stats_tools.py
+Write these functions by hand, with no help from libraries:
+mean, median, mode, variance, std_dev, percentile(data, p), correlation(xs, ys).
+min_max_scale(data) and z_scores(data).
+linear_regression(xs, ys) returning (slope, intercept, r_squared). Use it for a monthly revenue trend, with the month number as x and the revenue as y, and predict next month's revenue.
+binary_search(sorted_list, target) written recursively.
+Raise a clear exception (such as ValueError) for empty input.
+
+Also write the group-by tools:
+group_by(orders, key_func) returns {key: [orders]}. Pass lambda functions as the key, for example lambda o: o.city.
+top_n(dictionary, n) returns the largest n items, using sorted(..., key=lambda ...).
+pivot(orders) builds a 2D list of city × category revenue, plus a function that transposes it using zip(table).
+Use Counter and defaultdict at least once each.
+
+
+Module 5: report.py
+Print a formatted table using f-string alignment (such as :<12 and :>10.2f).
+Draw a text bar chart with "█" * n, for example revenue per category scaled to fit 40 characters.
+Write report.txt, and save summary.json with json.dump. Then read it back with json.load and check that it matches.
+
+
+Module 6: main.py
+A while True menu: load data, clean data, summary stats, revenue by city/category, monthly trend and prediction, export report, quit.
+Validate every input and don't crash on bad input.
+Use a dictionary of functions for dispatch instead of a long if/elif chain.
+Use if __name__ == "__main__":.
+
+
+Module 7: test_toolkit.py
+Write at least 10 assert tests for stats_tools, using small lists whose answers you've calculated by hand (such as mean([2, 4, 6]) == 4). Include edge cases like an empty list and an even-length list for the median.
